@@ -8,120 +8,137 @@ datasource db {
 }
 
 model User {
-  id            Int         @id @default(autoincrement())
-  uid           String      @id @default(uuid())
-  email         String      @unique
-  username      String      @unique
-  name          String
-  password      String
-  userAccess    UserAccess?
-  vehicles      Vehicle[]
-  drivers       Driver[]
-  fleets        Fleet[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id         Int          @id @default(autoincrement())
+  uid        String       @default(uuid())
+  email      String       @unique
+  username   String       @unique
+  name       String
+  password   String
+  userAccess UserAccess[]
+  client     Client[]
+  vehicles   Vehicle[]
+  drivers    Driver[]
+  fleets     Fleet[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
 
   @@map("users")
 }
 
 model UserAccess {
-  id        Int       @id @default(autoincrement())
-  uid       String    @id @default(uuid())
+  id        Int      @id @default(autoincrement())
+  uid       String   @default(uuid())
+  name      String
   access    String
-  user      User      @relation(fields: [userId], references: [id])
-  userId    Int       @unique
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("user_access")
 }
 
+model Client {
+  id          Int      @id @default(autoincrement())
+  uid         String   @default(uuid())
+  name        String
+  userCreated String
+  userUpdated String
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  fleets      Fleet[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("clients")
+}
 
 model Fleet {
   id          Int       @id @default(autoincrement())
-  uid         String    @id @default(uuid())
+  uid         String    @default(uuid())
   name        String
   document    String    @unique
   userCreated String
   userUpdated String
   userId      Int
   user        User      @relation(fields: [userId], references: [id])
+  clientId    Int
+  client      Client    @relation(fields: [clientId], references: [id])
   vehicles    Vehicle[]
   drivers     Driver[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
- @@map("fleets")
+  @@map("fleets")
 }
 
 model Driver {
-  id                    Int       @id @default(autoincrement())
-  uid                   String    @id @default(uuid())
-  name                  String
-  lastname              String
-  documentCNH           String
-  documentCPF           String
-  licenseExpiration     String
-  telephone             String
-  category              String
-  situation             String
-  descriptionSituation  String
-  active                Boolean
-  maps                  Map[]
-  vehicles              Vehicle[]
-  fleetId               Int
-  fleet                 Fleet     @relation(fields: [fleetId], references: [id])
-  userId                Int
-  user                  User      @relation(fields: [userId], references: [id])
-  userCreated           String
-  userUpdated           String
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  id                   Int       @id @default(autoincrement())
+  uid                  String    @default(uuid())
+  name                 String
+  lastname             String
+  documentCNH          String
+  documentCPF          String
+  licenseExpiration    String
+  telephone            String
+  category             String
+  situation            String
+  descriptionSituation String
+  active               Boolean
+  maps                 Map[]
+  vehicles             Vehicle[]
+  fleetId              Int
+  fleet                Fleet     @relation(fields: [fleetId], references: [id])
+  userId               Int
+  user                 User      @relation(fields: [userId], references: [id])
+  userCreated          String
+  userUpdated          String
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  
   @@map("drivers")
 }
 
 model Vehicle {
-  id              Int       @id @default(autoincrement())
-  uid             String    @id @default(uuid())
-  plate           String
-  model           String
-  km              String
-  year            String
-  brand           String
-  reindeer        String
-  category        String
-  status          String
-  userCreated     String
-  userUpdated     String
-  drivers         Driver[]
-  maps            Map[]
-  fleetId         Int
-  fleet           Fleet     @relation(fields: [fleetId], references: [id])
-  userId          Int
-  user            User      @relation(fields: [userId], references: [id])
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id          Int      @id @default(autoincrement())
+  uid         String   @default(uuid())
+  plate       String
+  model       String
+  km          String
+  year        String
+  brand       String
+  reindeer    String
+  category    String
+  status      String
+  userCreated String
+  userUpdated String
+  drivers     Driver[]
+  maps        Map[]
+  fleetId     Int
+  fleet       Fleet    @relation(fields: [fleetId], references: [id])
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@map("vehicles")
 }
 
 model Map {
-  id            Int       @id @default(autoincrement())
-  uid           String    @id @default(uuid())
-  street        String
-  number        String
-  neighborhood  String
-  city          String
-  state         String
-  latitude      String
-  longitude     String
-  vehicleId     Int
-  vehicle       Vehicle   @relation(fields: [vehicleId], references: [id])
-  driverId      Int
-  driver        Driver    @relation(fields: [driverId], references: [id])
-  createdAt     DateTime  @default(now())
+  id           Int      @id @default(autoincrement())
+  uid          String   @default(uuid())
+  street       String
+  number       String
+  neighborhood String
+  city         String
+  state        String
+  latitude     String
+  longitude    String
+  vehicleId    Int
+  vehicle      Vehicle  @relation(fields: [vehicleId], references: [id])
+  driverId     Int
+  driver       Driver   @relation(fields: [driverId], references: [id])
+  createdAt    DateTime @default(now())
 
   @@map("maps")
 }
