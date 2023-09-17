@@ -1,26 +1,61 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '@/lib/prisma.service';
-import { UserDTO } from './dto/user.dto';
+import { UserDTO } from './dto/userEdit.dto';
+import { UserCreateDTO } from './dto/userCreate.dto'
 import { User } from './entities/user.entity';
+import { checkIfExists } from '@/util/database.utils';
+import { hasChanged } from '@/util/change-detector.utils';
 
 @Injectable()
 export class UsersService {
 	constructor(private prisma: PrismaService) { }
 
-	async findAll() {
-		return await this.prisma.user.findMany({})
+	async findAll(
+		skip: number,
+		take: number,
+		orderBy: boolean,
+		userId: number,
+	) {
+		// To do
+		// - Buscar apenas os usuários daquele cliente especifico
+		// - Buscar todos os usuários daquele cliente porém JAMAIS trazer usuários com access_perfil: supreme
+		// - buscar o usuário que está fazendo essa requisição
+		// - verificar qual o cliente id dele e passar.
+		// - buscar dentro da tabelas userAccess o ID desse usuário
+		// - verificar quais acessos ele tem, qual seria o name_access_perfil
+		// - caso seja administrator não buscar nenhum usuário supreme
+
+		const cliente_id = 2
+		const nameAccess = 'administrator'
+		const where: any = {}
+
+		if (cliente_id) {
+			where.clientId = cliente_id
+		}
+
+		if (nameAccess == 'administrator') {
+			where.nameAccess = {
+				NOT: {
+					access_perfil: 'supreme'
+				}
+			}
+		}
+
+		return await this.prisma.register.findMany({
+			skip: skip ? skip : 0,
+			take: take ? take : 20,
+			orderBy: {
+				date: orderBy ? 'asc' : 'desc',
+			},
+			where: where,
+		})
 	}
 
 	async findOne(id: number) {
-		const userExists = await this.checkUserExists(id)
-		if (!userExists) {
-			throw new Error("User does not exists!");
-		}
-
-		return await this.prisma.user.findUnique({
+		return await this.prisma.user.findUniqueOrThrow({
 			where: {
 				id,
 			}
@@ -28,22 +63,23 @@ export class UsersService {
 	}
 
 	async findOneByToken(username: string) {
-		return await this.prisma.user.findUnique({
+		return await this.prisma.user.findUniqueOrThrow({
 			where: {
 				username,
 			}
 		})
 	}
 
-	async create(userDTO: UserDTO): Promise<User> {
-		const userExists = await this.checkAlredyUserOrEmailExists(userDTO.username, userDTO.email)
-		if (userExists) {
-			throw new Error("User or email exists!");
+	async create(userDTO: UserCreateDTO): Promise<User> {
+
+		const emailExists = await checkIfExists('users', 'email', userDTO.email);
+		if (emailExists) {
+			throw new NotFoundException('Já existe um usuário com este email.');
 		}
 
-		const pwdLength = userDTO.password.trim().length;
-		if (!userDTO.password || userDTO.password == '' || (pwdLength < 4 || pwdLength > 8)) {
-			throw new Error("Password matching expression. Password must be at least 4 characters, no more than 8 characters, and must include at least one upper case letter, one lower case letter, and one numeric digit.");
+		const usernameExists = await checkIfExists('users', 'username', userDTO.username);
+		if (usernameExists) {
+			throw new NotFoundException('Já existe um usuário com este username.');
 		}
 
 		const hash = await bcrypt.hash(userDTO.password, 10)
@@ -61,23 +97,26 @@ export class UsersService {
 	}
 
 	async update(id: number, userDTO: UserDTO): Promise<User> {
-		const userFind = await this.findUniqueUser(id)
-		if (!userFind) {
-			throw new Error("User does not exists!");
-		}
+		const userBase = await this.prisma.user.findUniqueOrThrow({
+			where: {
+				id
+			}
+		})
 
-		const usernameHasChanged = this.checkHasChanged(userFind.username, userDTO.username)
+		const usernameHasChanged = hasChanged(userBase.username, userDTO.username)
 		if (usernameHasChanged) {
-			const alredyUserExists = await this.checkAlredyUserExists(userDTO.username)
-			if (alredyUserExists)
-				throw new Error("User exists!");
+			const usernameExists = await checkIfExists('users', 'username', userDTO.username);
+			if (usernameExists) {
+				throw new NotFoundException('Já existe um usuário com este username.');
+			}
 		}
 
-		const emailHasChanged = this.checkHasChanged(userFind.email, userDTO.email)
+		const emailHasChanged = hasChanged(userBase.email, userDTO.email)
 		if (emailHasChanged) {
-			const alredyEmailExists = await this.checkAlredyEmailExists(userDTO.email)
-			if (alredyEmailExists)
-				throw new Error("Email exists!");
+			const emailExists = await checkIfExists('users', 'email', userDTO.email);
+			if (emailExists) {
+				throw new NotFoundException('Já existe um usuário com este email.');
+			}
 		}
 
 		const data: Prisma.UserUpdateInput = {
@@ -98,10 +137,36 @@ export class UsersService {
 		}
 	}
 
+	async updatePassword(id: number, userDTO: UserDTO): Promise<User> {
+		const userBase = await this.prisma.user.findUniqueOrThrow({
+			where: {
+				id
+			}
+		})
+
+		const isPasswordValid = await this.comparePwd(userDTO.password, userBase.password);
+
+		if (isPasswordValid)
+			throw new BadRequestException('Nova senha, igual a antiga. Por favor, troque de senha!');
+
+		const newPasswordHash = await bcrypt.hash(userDTO.password, 10);
+		const updatedUser = await this.prisma.user.update({
+			where: { id },
+			data: {
+				password: newPasswordHash,
+			},
+		});
+
+		return {
+			...updatedUser,
+			password: undefined,
+		};
+	}
+
 	async remove(id: number) {
-		const userExists = await this.checkUserExists(id)
+		const userExists = await checkIfExists('users', 'id', id);
 		if (!userExists) {
-			throw new Error("User does not exists!");
+			throw new NotFoundException('usuário não existe');
 		}
 
 		return await this.prisma.user.delete({
@@ -113,65 +178,6 @@ export class UsersService {
 
 	async comparePwd(password: string, hash: string) {
 		return await bcrypt.compare(password, hash);
-	}
-
-	private async checkUserExists(id: number) {
-		const usrExists = await this.prisma.user.findUnique({
-			where: {
-				id,
-			}
-		})
-		const exists = usrExists ? true : false
-		return exists
-	}
-
-	private async checkAlredyUserOrEmailExists(username: string, email: string) {
-		const usrExists = await this.prisma.user.findUnique({
-			where: {
-				username,
-			}
-		})
-
-		const emailExists = await this.prisma.user.findUnique({
-			where: {
-				email,
-			}
-		})
-
-		const exists = usrExists || emailExists ? true : false
-		return exists
-	}
-
-	private async checkAlredyUserExists(username: string) {
-		const usrExists = await this.prisma.user.findUnique({
-			where: {
-				username,
-			}
-		})
-		return usrExists ? true : false
-	}
-
-	private async checkAlredyEmailExists(email: string) {
-		const emailExists = await this.prisma.user.findUnique({
-			where: {
-				email,
-			}
-		})
-		return emailExists ? true : false
-	}
-
-	private checkHasChanged(base: string, input: string) {
-		if (base != input)
-			return true
-		return false
-	}
-
-	private async findUniqueUser(id: number) {
-		return await this.prisma.user.findUnique({
-			where: {
-				id,
-			}
-		})
 	}
 
 }

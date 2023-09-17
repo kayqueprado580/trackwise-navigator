@@ -13,8 +13,9 @@ model Client {
   name        String
   userCreated String
   userUpdated String
-  fleets      Fleet[]
   users       User[]
+  fleets      Fleet[]
+  maps        Map[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -138,6 +139,8 @@ model Map {
   vehicle      Vehicle  @relation(fields: [vehicleId], references: [id])
   driverId     Int
   driver       Driver   @relation(fields: [driverId], references: [id])
+  clientId     Int
+  client       Client   @relation(fields: [clientId], references: [id])
   createdAt    DateTime @default(now())
 
   @@map("maps")

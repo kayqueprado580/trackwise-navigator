@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, HttpStatus, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Req, Body, Patch, Param, Delete, HttpException, HttpStatus, Query, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { UserDTO } from './dto/user.dto'
+import { UserDTO } from './dto/userEdit.dto'
 import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('users')
@@ -9,10 +9,34 @@ export class UsersController {
 	constructor(private readonly usersService: UsersService) { }
 
 	@UseGuards(AuthGuard)
+	// @Get()
+	// async findAll() {
+	// 	return await this.usersService.findAll()
+	// }
+
 	@Get()
-	async findAll() {
-		return await this.usersService.findAll()
-	}
+  async findAll(
+    @Query('skip') skip: string,
+    @Query('take') take: string,
+    @Query('orderBy') orderBy: boolean,
+    @Req() req: any
+  ) {
+
+    const id = parseInt(req.user.sub, 10)
+    const skp = parseInt(skip, 10)
+    const tk = parseInt(take, 10)
+
+    try {
+      return await this.usersService.findAll(skp, tk, orderBy, id)
+    } catch (error) {
+      throw new HttpException({
+        status: HttpStatus.INTERNAL_SERVER_ERROR,
+        error: error.message,
+      }, HttpStatus.INTERNAL_SERVER_ERROR, {
+        cause: error
+      });
+    }
+  }
 
 	@Post()
 	async create(@Body() data: UserDTO) {
