@@ -21,6 +21,7 @@ export class UserCreateDTO extends User {
     )
     password: string;
     
+    typeUser?: string;
     clientId?: number;
 }
 

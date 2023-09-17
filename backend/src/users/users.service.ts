@@ -8,43 +8,42 @@ import { UserCreateDTO } from './dto/userCreate.dto'
 import { User } from './entities/user.entity';
 import { checkIfExists } from '@/util/database.utils';
 import { hasChanged } from '@/util/change-detector.utils';
+import { UserAccessService } from '@/userAccess/userAccess.service';
+import { UserAccessDTO } from '@/userAccess/dto/userAccess.dto';
 
 @Injectable()
 export class UsersService {
-	constructor(private prisma: PrismaService) { }
+	constructor(private prisma: PrismaService, private userAccess: UserAccessService) { }
 
 	async findAll(
 		skip: number,
 		take: number,
 		orderBy: boolean,
-		userId: number,
-	) {
-		// To do
-		// - Buscar apenas os usuários daquele cliente especifico
-		// - Buscar todos os usuários daquele cliente porém JAMAIS trazer usuários com access_perfil: supreme
-		// - buscar o usuário que está fazendo essa requisição
-		// - verificar qual o cliente id dele e passar.
-		// - buscar dentro da tabelas userAccess o ID desse usuário
-		// - verificar quais acessos ele tem, qual seria o name_access_perfil
-		// - caso seja administrator não buscar nenhum usuário supreme
+		userId: number) {
 
-		const cliente_id = 2
-		const nameAccess = 'administrator'
-		const where: any = {}
+		let where: any = {}
+		const access: UserAccessDTO = await this.userAccess.findByUserId(userId)
+		const userCurrent: UserDTO = await this.findOne(userId)
 
-		if (cliente_id) {
-			where.clientId = cliente_id
-		}
-
-		if (nameAccess == 'administrator') {
-			where.nameAccess = {
-				NOT: {
-					access_perfil: 'supreme'
+		if (access) {
+			if (access.name == 'administrator') {
+				where = {
+					NOT: [
+						{ typeUser: 'supreme' },
+						{ typeUser: 'administrator' },
+					]
 				}
+				if (userCurrent.clientId) {
+					where.clientId = userCurrent.clientId
+				}
+			} else {
+				where = {}
 			}
+		} else {
+			where = {}
 		}
 
-		return await this.prisma.register.findMany({
+		const users: UserDTO[] = await this.prisma.user.findMany({
 			skip: skip ? skip : 0,
 			take: take ? take : 20,
 			orderBy: {
@@ -52,6 +51,8 @@ export class UsersService {
 			},
 			where: where,
 		})
+
+		return users
 	}
 
 	async findOne(id: number) {
@@ -72,6 +73,8 @@ export class UsersService {
 
 	async create(userDTO: UserCreateDTO): Promise<User> {
 
+		const access: UserAccessDTO = await this.userAccess.findByAccessName(userDTO.typeUser)
+
 		const emailExists = await checkIfExists('users', 'email', userDTO.email);
 		if (emailExists) {
 			throw new NotFoundException('Já existe um usuário com este email.');
@@ -89,6 +92,13 @@ export class UsersService {
 		}
 
 		const createdUser = await this.prisma.user.create({ data })
+
+		await this.userAccess.create(
+			{
+				...access,
+				userId: createdUser.id
+			}
+		)
 
 		return {
 			...createdUser,

@@ -15,11 +15,12 @@ export class UserDTO extends User {
     username: string;
 
     @Length(4, 20)
-    @Matches(/^(?=.*\d)(?=.*[a-z]).{4,}$/, 
-    { message: 'Password must be at least 4 characters long and include at least one lowercase letter and one numeric digit.' }
+    @Matches(/^(?=.*\d)(?=.*[a-z]).{4,}$/,
+        { message: 'Password must be at least 4 characters long and include at least one lowercase letter and one numeric digit.' }
     )
     password?: string;
     
+    typeUser?: string;
     clientId?: number;
 }
 

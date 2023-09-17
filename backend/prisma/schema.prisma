@@ -29,6 +29,7 @@ model User {
   username   String       @unique
   name       String
   password   String
+  typeUser   String
   clientId   Int
   client     Client       @relation(fields: [clientId], references: [id])
   userAccess UserAccess[]
@@ -46,8 +47,8 @@ model UserAccess {
   uid       String   @default(uuid())
   name      String
   access    String
-  user      User     @relation(fields: [userId], references: [id])
-  userId    Int
+  user      User?     @relation(fields: [userId], references: [id])
+  userId    Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

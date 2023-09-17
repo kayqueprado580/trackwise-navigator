@@ -1,21 +1,35 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-
 import { PrismaService } from '@/lib/prisma.service';
-import { UserAccessDTO } from './dto/access.dto';
-import { UserAccess } from './entities/access.entity';
+import { UserAccessDTO } from './dto/userAccess.dto';
+import { UserAccess } from './entities/userAccess.entity';
 
 @Injectable()
 export class UserAccessService {
 	constructor(private prisma: PrismaService) { }
 
 	async findAll() {
-		return await this.prisma.user.findMany({})
+		return await this.prisma.userAccess.findMany({})
+	}
+
+	async findByUserId(userId: number) {
+		return await this.prisma.userAccess.findUnique({
+			where: {
+				userId,
+			}
+		})
+	}
+
+	async findByAccessName(name: string) {
+		return await this.prisma.userAccess.findUnique({
+			where: {
+				name,
+			}
+		})
 	}
 
 	async findOne(id: number) {
-
-		return await this.prisma.user.findUnique({
+		return await this.prisma.userAccess.findUniqueOrThrow({
 			where: {
 				id,
 			}
@@ -28,16 +42,13 @@ export class UserAccessService {
 			...userDTO
 		}
 
-		const createdUser = await this.prisma.user.create({ data })
+		const createdUser = await this.prisma.userAccess.create({ data })
 
-		return {
-			...createdUser,
-			password: undefined,
-		}
+		return createdUser
 	}
 
 	async update(id: number, userDTO: UserAccessDTO): Promise<UserAccess> {
-	
+
 		const data: Prisma.UserAccessUpdateInput = {
 			...userDTO
 		}
@@ -50,10 +61,7 @@ export class UserAccessService {
 			}
 		})
 
-		return {
-			...updatedUser,
-			password: undefined,
-		}
+		return updatedUser
 	}
 
 	async remove(id: number) {

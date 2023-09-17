@@ -1,4 +1,4 @@
-import { UserAccess } from '../entities/access.entity';
+import { UserAccess } from '../entities/userAccess.entity';
 import { IsNotEmpty } from 'class-validator';
 
 export class UserAccessDTO extends UserAccess {
@@ -7,6 +7,8 @@ export class UserAccessDTO extends UserAccess {
 
     @IsNotEmpty()
     access: string;
+
+    userId?: number;
 }
 
 

@@ -1,23 +1,22 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, HttpException, HttpStatus, Query, UseGuards } from '@nestjs/common';
-import { UsersService } from './users.service';
-import { UserDTO } from './dto/user.dto'
-import { AuthGuard } from '../auth/auth.guard';
+import { UserAccessService } from './userAccess.service';
+import { UserAccessDTO } from './dto/userAccess.dto';
+// import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('users')
 export class UsersController {
 
-	constructor(private readonly usersService: UsersService) { }
+	constructor(private readonly userAccessService: UserAccessService) { }
 
-	@UseGuards(AuthGuard)
 	@Get()
 	async findAll() {
-		return await this.usersService.findAll()
+		return await this.userAccessService.findAll()
 	}
 
 	@Post()
-	async create(@Body() data: UserDTO) {
+	async create(@Body() data: UserAccessDTO) {
 		try {
-			return await this.usersService.create(data);
+			return await this.userAccessService.create(data);
 		} catch (error) {
 			throw new HttpException({
 				status: HttpStatus.FORBIDDEN,
@@ -28,11 +27,10 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
 	@Get(':id')
 	async findOne(@Param('id') id: string) {
 		try {
-			return await this.usersService.findOne(+id)
+			return await this.userAccessService.findOne(+id)
 		} catch (error) {
 			throw new HttpException({
 				status: HttpStatus.NOT_FOUND,
@@ -43,11 +41,10 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
 	@Patch(':id')
-	async update(@Param('id') id: string, @Body() userDTO: UserDTO) {
+	async update(@Param('id') id: string, @Body() data: UserAccessDTO) {
 		try {
-			return await this.usersService.update(+id, userDTO)
+			return await this.userAccessService.update(+id, data)
 		} catch (error) {
 			throw new HttpException({
 				status: HttpStatus.FORBIDDEN,
@@ -58,11 +55,10 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
 	@Delete(':id')
 	async remove(@Param('id') id: string) {
 		try {
-			await this.usersService.remove(+id)
+			await this.userAccessService.remove(+id)
 			return { "message": "successfully removed" }
 		} catch (error) {
 			throw new HttpException({

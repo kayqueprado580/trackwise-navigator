@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Req, Body, Patch, Param, Delete, HttpException, HttpStatus, Query, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserDTO } from './dto/userEdit.dto'
+import { UserCreateDTO } from './dto/userCreate.dto'
 import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('users')
@@ -8,12 +9,7 @@ export class UsersController {
 
 	constructor(private readonly usersService: UsersService) { }
 
-	@UseGuards(AuthGuard)
-	// @Get()
-	// async findAll() {
-	// 	return await this.usersService.findAll()
-	// }
-
+	// @UseGuards(AuthGuard)
 	@Get()
   async findAll(
     @Query('skip') skip: string,
@@ -39,7 +35,7 @@ export class UsersController {
   }
 
 	@Post()
-	async create(@Body() data: UserDTO) {
+	async create(@Body() data: UserCreateDTO) {
 		try {
 			return await this.usersService.create(data);
 		} catch (error) {
@@ -52,7 +48,7 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
+	// @UseGuards(AuthGuard)
 	@Get(':id')
 	async findOne(@Param('id') id: string) {
 		try {
@@ -67,7 +63,7 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
+	// @UseGuards(AuthGuard)
 	@Patch(':id')
 	async update(@Param('id') id: string, @Body() userDTO: UserDTO) {
 		try {
@@ -82,7 +78,22 @@ export class UsersController {
 		}
 	}
 
-	@UseGuards(AuthGuard)
+	// @UseGuards(AuthGuard)
+	@Patch('password/:id')
+	async updatePassword(@Param('id') id: string, @Body() userDTO: UserDTO) {
+		try {
+			return await this.usersService.updatePassword(+id, userDTO)
+		} catch (error) {
+			throw new HttpException({
+				status: HttpStatus.FORBIDDEN,
+				error: error.message,
+			}, HttpStatus.FORBIDDEN, {
+				cause: error
+			});
+		}
+	}
+
+	// @UseGuards(AuthGuard)
 	@Delete(':id')
 	async remove(@Param('id') id: string) {
 		try {
